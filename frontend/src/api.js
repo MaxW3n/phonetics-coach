@@ -4,20 +4,17 @@ const API_URL = import.meta.env.VITE_API_URL;
 export const usingSample = !API_URL;
 
 const SAMPLE_ERRORS = [
-  {
-    word: "sun",
-    expected: "s",
-    heard: "θ",
-    type: "substitution",
-    tip: "Keep your tongue behind your top teeth and push air through the gap.",
-  },
-  {
-    word: "think",
-    expected: "k",
-    heard: null,
-    type: "deletion",
-    tip: "Lift the back of your tongue to the roof of your mouth, then let it go.",
-  },
+  { word: "soup", expected: "s", heard: "θ", type: "substitution", tip: "Keep your tongue behind your top teeth. Don't let it touch. Push air through the gap." },
+  { word: "three", expected: "θ", heard: "t", type: "substitution", tip: "Rest your tongue tip lightly between your teeth. Let the air flow over it." },
+  { word: "chicken", expected: "tʃ", heard: "ʃ", type: "substitution", tip: "Touch the roof of your mouth first. Then let the air burst out." },
+  { word: "meeting", expected: "ŋ", heard: "n", type: "substitution", tip: "Lift the back of your tongue, not the tip. Air comes out of your nose." },
+  { word: "monday", expected: "m", heard: "b", type: "substitution", tip: "Keep your lips closed. Let the air out of your nose." },
+  { word: "shop", expected: "ʃ", heard: "s", type: "substitution", tip: "Pull your tongue back a little. Push your lips out." },
+  { word: "sun", expected: "s", heard: "θ", type: "substitution", tip: "Keep your tongue behind your top teeth. Don't let it touch. Push air through the gap." },
+  { word: "think", expected: "k", heard: null, type: "deletion", tip: "Lift the back of your tongue to the roof of your mouth. Then let it go." },
+  { word: "should", expected: "ʃ", heard: "s", type: "substitution", tip: "Pull your tongue back a little. Push your lips out." },
+  { word: "give", expected: "v", heard: "f", type: "substitution", tip: "Your mouth is in the right place for this. Turn your voice on." },
+  { word: "ring", expected: "ɹ", heard: "w", type: "substitution", tip: "Pull your tongue back. Don't let the tip touch anything." },
 ];
 
 export async function analyze(audio, sentence) {
