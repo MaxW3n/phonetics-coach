@@ -11,7 +11,8 @@ export function useRecorder(onDone) {
   useEffect(() => () => stopMic.current?.(), []);
 
   async function start() {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // Browsers boost quiet mics by default, which would make the volume drawing wrong.
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: false } });
     const chunks = [];
     const recorded = [];
 
