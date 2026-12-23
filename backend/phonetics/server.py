@@ -5,17 +5,27 @@ word results, reliability and the sounds to practise first.
 """
 import io
 import subprocess
+from contextlib import asynccontextmanager
 
 import numpy as np
 import soundfile as sf
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from .pipeline import MAX_SECONDS, InputError, analyze
+from .pipeline import MAX_SECONDS, InputError, analyze, get_recognizer
 from .recognizer import RATE, load_audio
 
 MAX_BYTES = 40_000_000
-app = FastAPI(title="Phonetics pipeline")
+
+
+@asynccontextmanager
+async def warm_up(_):
+    """Load the model and run it once, so the first user does not wait for it."""
+    get_recognizer().recognize(np.zeros(RATE, np.float32))
+    yield
+
+
+app = FastAPI(title="Phonetics pipeline", lifespan=warm_up)
 app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?", allow_methods=["*"], allow_headers=["*"])
 
 
