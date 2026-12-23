@@ -3,14 +3,14 @@ from collections import Counter
 
 import numpy as np
 
-from .align import align, is_error
+from .align import align
+from .detector import CUTOFF, risks
 from .g2p import expected_phones
 from .phones import CLASSES
 from .recognizer import HOP, RATE, Recognizer
 from .tips import EXAMPLE, tip
 
-# Set by scripts/evaluate.py on five hearing speakers (2% false-alarm target).
-THRESHOLD = 0.25
+THRESHOLD = 0.25  # the original fixed rule, kept for the comparisons in scripts/
 UNRELIABLE = 0.45  # above this, sounds can no longer be matched to words with confidence
 MIN_SECONDS, MAX_SECONDS, MAX_WORDS = 0.3, 180, 300
 PAD = 0.25  # seconds of silence at each end, so a sound at the very edge is not missed
@@ -47,12 +47,13 @@ def analyze(audio, text: str, recognizer=None) -> dict:
 
     errors, totals, wrong = [], Counter(), Counter()
     pairs = align(expected, heard, probs)
-    for p in pairs:
-        if p.expected is None:
-            continue
+    focus = Counter()
+    spoken = [p for p in pairs if p.expected is not None]
+    for p, risk in zip(spoken, risks(pairs, probs), strict=True):
         e = p.expected
         totals[e.word_index] += 1
-        if is_error(p, THRESHOLD):
+        if risk > CUTOFF:
+            focus[e.phone] += float(risk)
             wrong[e.word_index] += 1
             errors.append({
                 "word": e.word, "word_index": e.word_index,
@@ -61,15 +62,15 @@ def analyze(audio, text: str, recognizer=None) -> dict:
                 "type": "deletion" if p.heard is None else "substitution",
                 "tip": tip(e.phone, p.heard),
                 "start": at(p.start), "end": at(p.end + 1),
-                "confidence": round(1 - p.support, 2),
+                "confidence": round(float(risk), 2),
             })
     rate = len(errors) / len(expected)
-    focus = Counter(x["expected"] for x in errors)
+    counts = Counter(x["expected"] for x in errors)
     return {
         "score": round(100 * (1 - rate)),
         "reliable": rate <= UNRELIABLE,
         "words": [{"word": w, "index": i, "ok": wrong[i] == 0, "score": round(100 * (1 - wrong[i] / totals[i])) if totals[i] else None}
                   for i, w in enumerate(words)],
         "errors": errors,
-        "focus": [{"phone": p, "example": EXAMPLE[p], "count": n} for p, n in sorted(focus.items(), key=lambda x: (-x[1], CLASSES.index(x[0])))[:3]],
+        "focus": [{"phone": p, "example": EXAMPLE[p], "count": counts[p]} for p, _ in sorted(focus.items(), key=lambda x: (-x[1], CLASSES.index(x[0])))[:3]],
     }

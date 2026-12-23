@@ -1,0 +1,56 @@
+{
+  "rule": {
+    "cut": 0.74811,
+    "planted_errors_caught": 0.97,
+    "NWS": {
+      "hearing": 0.016,
+      "high": 0.017,
+      "medium": 0.303,
+      "low": 0.574,
+      "spearman": 0.9
+    },
+    "GP": {
+      "hearing": 0.03,
+      "high": 0.028,
+      "medium": 0.342,
+      "low": 0.606,
+      "spearman": 0.915
+    }
+  },
+  "detector": {
+    "cut": 0.03293,
+    "planted_errors_caught": 0.925,
+    "NWS": {
+      "hearing": 0.012,
+      "high": 0.014,
+      "medium": 0.308,
+      "low": 0.591,
+      "spearman": 0.887
+    },
+    "GP": {
+      "hearing": 0.026,
+      "high": 0.024,
+      "medium": 0.344,
+      "low": 0.626,
+      "spearman": 0.915
+    }
+  },
+  "mix": {
+    "cut": 0.23158,
+    "planted_errors_caught": 0.968,
+    "NWS": {
+      "hearing": 0.014,
+      "high": 0.016,
+      "medium": 0.321,
+      "low": 0.605,
+      "spearman": 0.887
+    },
+    "GP": {
+      "hearing": 0.028,
+      "high": 0.028,
+      "medium": 0.357,
+      "low": 0.638,
+      "spearman": 0.916
+    }
+  }
+}

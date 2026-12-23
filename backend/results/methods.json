@@ -1,0 +1,51 @@
+{
+  "expert_scored": {
+    "rule": {
+      "caught at 2% false alarms": 0.287,
+      "caught at 5% false alarms": 0.469,
+      "caught at 10% false alarms": 0.618
+    },
+    "detector": {
+      "caught at 2% false alarms": 0.466,
+      "caught at 5% false alarms": 0.648,
+      "caught at 10% false alarms": 0.766
+    },
+    "mix": {
+      "caught at 2% false alarms": 0.419,
+      "caught at 5% false alarms": 0.579,
+      "caught at 10% false alarms": 0.733
+    }
+  },
+  "planted": {
+    "voicing": {
+      "n": 480,
+      "rule": 0.977,
+      "detector": 0.312,
+      "mix": 0.942
+    },
+    "place": {
+      "n": 474,
+      "rule": 0.983,
+      "detector": 0.937,
+      "mix": 0.983
+    },
+    "other consonant": {
+      "n": 470,
+      "rule": 0.972,
+      "detector": 0.972,
+      "mix": 0.972
+    },
+    "similar vowel": {
+      "n": 454,
+      "rule": 0.989,
+      "detector": 0.769,
+      "mix": 0.971
+    },
+    "other vowel": {
+      "n": 445,
+      "rule": 0.991,
+      "detector": 0.971,
+      "mix": 0.984
+    }
+  }
+}

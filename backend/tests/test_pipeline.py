@@ -102,3 +102,11 @@ def test_no_speech():
 def test_consonants_never_pair_with_vowels():
     r = say("sun", lambda p: ["i", *p[1:]])
     assert [(e["expected"], e["heard"]) for e in r["errors"]] == [("s", None)]
+
+
+@pytest.mark.parametrize("text,said,word", [("Give me the van", ("v", "f"), "van"), ("The big pig", ("ɡ", "k"), "pig")])
+def test_voicing_errors_are_caught(text, said, word):
+    def change(p):
+        i = len(p) - 1 - p[::-1].index(said[0])
+        return p[:i] + [said[1]] + p[i + 1:]
+    assert [(e["word"], e["expected"], e["heard"]) for e in say(text, change)["errors"]] == [(word, *said)]

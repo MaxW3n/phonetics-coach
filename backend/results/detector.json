@@ -1,0 +1,53 @@
+{
+  "cross_validation": {
+    "rule": {
+      "average_precision": 0.344,
+      "auc": 0.86,
+      "score_correlation": 0.381
+    },
+    "logistic": {
+      "average_precision": 0.445,
+      "auc": 0.897,
+      "score_correlation": 0.547
+    },
+    "trees": {
+      "average_precision": 0.52,
+      "auc": 0.931,
+      "score_correlation": 0.609
+    },
+    "network": {
+      "average_precision": 0.506,
+      "auc": 0.916,
+      "score_correlation": 0.598
+    }
+  },
+  "chosen": "trees",
+  "test_sounds": 47369,
+  "test_wrong": 1978,
+  "test_speakers": 125,
+  "test_rule": {
+    "average_precision": 0.296,
+    "auc": 0.868,
+    "score_correlation": 0.361,
+    "caught": 0.822,
+    "precision": 0.141,
+    "false_alarms": 0.2188
+  },
+  "test_detector": {
+    "average_precision": 0.485,
+    "auc": 0.929,
+    "score_correlation": 0.595,
+    "caught": 0.917,
+    "precision": 0.154,
+    "false_alarms": 0.2188
+  },
+  "test_detector_explainable_only": {
+    "caught": 0.85,
+    "precision": 0.145,
+    "false_alarms": 0.2188
+  },
+  "test_average_precision_gain_95": [
+    0.149,
+    0.21
+  ]
+}
