@@ -1,0 +1,230 @@
+/* Every color comes from four settings the user controls in the Display panel:
+   data-look, --hue, --tone (0 calm, 1 vivid) and --brightness (0 to 1).
+   Lightness ranges are kept narrow so text stays readable at any setting. */
+:root {
+  --accent-hue: calc(var(--hue) + 165);
+  --page: clamp(1.25rem, 5vw, 5rem);
+}
+:root[data-look="light"] {
+  color-scheme: light;
+  --ground: oklch(calc(0.86 + 0.1 * var(--brightness)) calc(0.085 * var(--tone)) var(--hue));
+  --raised: oklch(calc(0.81 + 0.1 * var(--brightness)) calc(0.1 * var(--tone)) var(--hue));
+  --ink: oklch(0.22 calc(0.06 * var(--tone)) var(--hue));
+  --accent: oklch(0.37 calc(0.04 + 0.17 * var(--tone)) var(--accent-hue));
+  --on-accent: oklch(0.98 0.01 var(--accent-hue));
+}
+:root[data-look="dark"] {
+  color-scheme: dark;
+  --ground: oklch(calc(0.17 + 0.14 * var(--brightness)) calc(0.08 * var(--tone)) var(--hue));
+  --raised: oklch(calc(0.23 + 0.14 * var(--brightness)) calc(0.09 * var(--tone)) var(--hue));
+  --ink: oklch(0.97 0.015 var(--hue));
+  --accent: oklch(0.82 calc(0.03 + 0.13 * var(--tone)) var(--accent-hue));
+  --on-accent: oklch(0.2 0.04 var(--accent-hue));
+}
+:root[data-look="contrast"] {
+  color-scheme: dark;
+  --ground: #000;
+  --raised: #262626;
+  --ink: #fff;
+  --accent: #ffe14d;
+  --on-accent: #000;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 1.125rem/1.5 "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+h1, h2, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h2 { font-size: 1.375rem; line-height: 1.25; }
+a { color: inherit; text-underline-offset: 0.25em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 0.2rem solid var(--ink); outline-offset: 0.2rem; }
+
+#root { display: flex; flex-direction: column; min-height: 100vh; }
+main { flex: 1; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem var(--page);
+}
+header a, header strong { font-weight: 700; }
+header a, .steps a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.quiet {
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 0.125rem solid currentColor;
+  border-radius: 0.5rem;
+  background: none;
+  font-weight: 700;
+}
+
+/* Display panel */
+.display-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+  padding: 1.5rem var(--page) 2rem;
+  background: var(--raised);
+}
+.display-panel .quiet { justify-self: start; align-self: center; }
+.choice { min-width: 0; margin: 0; padding: 0; border: 0; }
+.choice legend, .slider > span { padding: 0; margin-bottom: 0.5rem; font-weight: 700; }
+.choice div { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.choice input { position: absolute; opacity: 0; }
+.choice label span {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0.125rem solid var(--ink);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+.choice input:checked + span { background: var(--ink); color: var(--ground); font-weight: 700; }
+.choice input:focus-visible + span { outline: 0.2rem solid var(--ink); outline-offset: 0.2rem; }
+.slider { display: flex; flex-direction: column; }
+.slider input { width: 100%; height: 2.75rem; margin: 0; accent-color: var(--accent); }
+.slider input:disabled { opacity: 0.4; }
+.slider small { display: flex; justify-content: space-between; font-size: 1rem; }
+.rainbow { appearance: none; background: none; }
+.rainbow::-webkit-slider-runnable-track {
+  height: 1.25rem;
+  border-radius: 0.625rem;
+  background: linear-gradient(to right in oklch longer hue, oklch(0.7 0.13 0), oklch(0.7 0.13 360));
+}
+.rainbow::-moz-range-track {
+  height: 1.25rem;
+  border-radius: 0.625rem;
+  background: linear-gradient(to right in oklch longer hue, oklch(0.7 0.13 0), oklch(0.7 0.13 360));
+}
+.rainbow::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: -0.25rem;
+  border: 0.25rem solid var(--ink);
+  border-radius: 50%;
+  background: var(--ground);
+}
+.rainbow::-moz-range-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 0.25rem solid var(--ink);
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+/* The voice drawing */
+.voice-shape { display: block; width: 100%; height: 100%; }
+.voice-shape path { fill: var(--accent); }
+
+/* Start */
+.start {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  gap: 3rem 5rem;
+  padding-top: clamp(1.5rem, 6vh, 4rem);
+}
+.start > :not(.example) { padding: 0 var(--page); }
+.intro { padding-right: 0 !important; }
+.intro h1 { font-size: clamp(3.25rem, 8vw, 7rem); line-height: 0.95; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
+.intro p { max-width: 32ch; margin-top: 1.5rem; font-size: 1.375rem; line-height: 1.4; }
+.goals h2, .improved h2 { margin-bottom: 0.75rem; }
+.goals a { display: block; padding: 1.125rem 0; border-top: 0.125rem solid var(--ink); text-decoration: none; }
+.goals strong { display: block; font-size: 1.75rem; line-height: 1.2; }
+.goals a:hover strong { text-decoration: underline; text-decoration-thickness: 0.125rem; }
+.improved li { padding: 0.5rem 0; }
+.improved strong { display: block; }
+.example { grid-column: 1 / -1; align-self: end; height: clamp(9rem, 32vh, 20rem); }
+
+/* Practice */
+.practice { padding-top: 1rem; }
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.28em;
+  padding: 0 var(--page);
+  font-size: clamp(2.75rem, 7.5vw, 6.5rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+.sentence button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline wavy var(--accent) 0.055em;
+  text-underline-offset: 0.14em;
+}
+.sentence button[aria-pressed="true"] { color: var(--accent); }
+
+.voice-band { position: relative; height: clamp(9rem, 26vh, 15rem); margin-top: 2rem; background: var(--raised); }
+.voice-band .voice-shape { position: relative; }
+.good-zone { position: absolute; left: 0; right: 0; border: dashed var(--ink); border-width: 0.125rem 0; opacity: 0.55; }
+.zone-label { position: absolute; right: var(--page); padding: 0.25rem 0.5rem; background: var(--raised); font-size: 1rem; line-height: 1.2; transform: translateY(0.375rem); }
+
+.controls { display: grid; grid-template-columns: auto 1fr auto; gap: 1.25rem 2rem; align-items: start; padding: 1.5rem var(--page) 3rem; }
+.record {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-width: 12.5rem;
+  min-height: 4.5rem;
+  padding: 0 1.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.record:disabled { cursor: default; }
+.dot, .square { width: 1rem; height: 1rem; background: currentColor; }
+.dot { border-radius: 50%; }
+.controls p { max-width: 48ch; }
+.status { font-size: 1.75rem; font-weight: 800; line-height: 1.25; }
+.problem { margin-top: 0.5rem; font-weight: 700; }
+.steps { display: flex; flex-wrap: wrap; gap: 0 1.5rem; font-weight: 700; }
+
+.difference { background: var(--raised); }
+.sound { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 2.5rem 4rem; align-items: start; padding: 3rem var(--page); }
+.sound dl { display: flex; flex-wrap: wrap; gap: 1rem 3.5rem; margin: 1.25rem 0 1.5rem; }
+.sound dd { font-size: clamp(3rem, 6vw, 5rem); font-weight: 800; line-height: 1.1; }
+.sound dd.heard { text-decoration: underline wavy var(--accent) 0.055em; text-underline-offset: 0.14em; }
+.tip { max-width: 32ch; font-size: 1.5rem; line-height: 1.35; }
+
+.mouth { max-width: 34rem; }
+.mouth svg { display: block; width: 100%; }
+.mouth figcaption { display: grid; gap: 0.25rem; margin-top: 1rem; }
+.head { fill: color-mix(in oklch, var(--ink) 22%, var(--raised)); }
+.air { fill: var(--ground); }
+.tongue, .lip { fill: color-mix(in oklch, var(--ink) 50%, var(--raised)); }
+.tongue.active, .lip.active { fill: var(--accent); }
+.tooth { fill: #fff; stroke: #333; stroke-width: 2; }
+.airflow, .buzz { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+.attempts { padding: 3rem var(--page); }
+.attempts li { display: grid; grid-template-columns: 5rem minmax(6rem, 1fr) minmax(0, 20rem); gap: 1.5rem; align-items: center; margin-top: 1rem; }
+.attempts .voice-shape { height: 3.5rem; }
+.attempts audio { width: 100%; }
+
+@media (max-width: 48rem) {
+  .start { grid-template-columns: minmax(0, 1fr); }
+  .controls { grid-template-columns: minmax(0, 1fr); }
+  .record { min-width: 0; padding: 0.75rem 1rem; }
+  .attempts li { grid-template-columns: 5rem 1fr; }
+  .attempts audio { grid-column: 1 / -1; }
+}
