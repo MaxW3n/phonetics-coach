@@ -4,7 +4,7 @@ The speech analysis for Phonetics Coach. It takes a sentence and a recording of 
 
 ## Run it
 
-Needs Python 3.12 and ffmpeg. The first request downloads a 1.3 GB model.
+Needs Python 3.12 and ffmpeg. The first start downloads a 1.3 GB model.
 
 ```bash
 cd backend
