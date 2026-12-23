@@ -1,0 +1,74 @@
+{
+  "threshold": 0.251188643150958,
+  "target_false_alarm": 0.02,
+  "groups": {
+    "NWS | hearing (held out)": {
+      "n": 5,
+      "raw": 0.077,
+      "flagged": 0.016,
+      "flagged_min": 0.005,
+      "flagged_max": 0.036
+    },
+    "NWS | deaf, high": {
+      "n": 6,
+      "raw": 0.077,
+      "flagged": 0.017,
+      "flagged_min": 0.007,
+      "flagged_max": 0.025
+    },
+    "NWS | deaf, medium": {
+      "n": 5,
+      "raw": 0.461,
+      "flagged": 0.303,
+      "flagged_min": 0.121,
+      "flagged_max": 0.488
+    },
+    "NWS | deaf, low": {
+      "n": 6,
+      "raw": 0.719,
+      "flagged": 0.574,
+      "flagged_min": 0.2,
+      "flagged_max": 0.729
+    },
+    "GP | hearing (held out)": {
+      "n": 5,
+      "raw": 0.083,
+      "flagged": 0.03,
+      "flagged_min": 0.012,
+      "flagged_max": 0.043
+    },
+    "GP | deaf, high": {
+      "n": 6,
+      "raw": 0.065,
+      "flagged": 0.028,
+      "flagged_min": 0.02,
+      "flagged_max": 0.039
+    },
+    "GP | deaf, medium": {
+      "n": 5,
+      "raw": 0.49,
+      "flagged": 0.341,
+      "flagged_min": 0.168,
+      "flagged_max": 0.505
+    },
+    "GP | deaf, low": {
+      "n": 6,
+      "raw": 0.772,
+      "flagged": 0.605,
+      "flagged_min": 0.301,
+      "flagged_max": 0.729
+    }
+  },
+  "spearman": {
+    "NWS": {
+      "raw": 0.886,
+      "flagged": 0.9,
+      "n": 17
+    },
+    "GP": {
+      "raw": 0.901,
+      "flagged": 0.915,
+      "n": 17
+    }
+  }
+}

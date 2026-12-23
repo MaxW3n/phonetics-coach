@@ -1,0 +1,16 @@
+{
+  "similar sound": {
+    "swapped": 271,
+    "flagged": 269,
+    "named": 262,
+    "flagged_rate": 0.993,
+    "named_rate": 0.967
+  },
+  "different sound": {
+    "swapped": 929,
+    "flagged": 901,
+    "named": 858,
+    "flagged_rate": 0.97,
+    "named_rate": 0.924
+  }
+}
