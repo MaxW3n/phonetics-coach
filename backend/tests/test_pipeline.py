@@ -110,3 +110,22 @@ def test_voicing_errors_are_caught(text, said, word):
         i = len(p) - 1 - p[::-1].index(said[0])
         return p[:i] + [said[1]] + p[i + 1:]
     assert [(e["word"], e["expected"], e["heard"]) for e in say(text, change)["errors"]] == [(word, *said)]
+
+
+@pytest.mark.parametrize("text,drop", [("traveller", "ʌ"), ("grandfather", "d"), ("ninety", "t"), ("north", "ɹ"), ("more", "ɹ")])
+def test_normal_dropped_sounds_are_not_errors(text, drop):
+    def change(p):
+        i = p.index(drop)
+        return p[:i] + p[i + 1:]
+    assert say(text, change)["errors"] == []
+
+
+def test_stressed_t_after_n_still_counts():
+    assert not next(e for e in expected_phones("contain")[1] if e.phone == "t").optional
+
+
+def test_skipped_word_is_one_entry():
+    r = say("the soup was warm", lambda p: p[:2] + p[5:])
+    (e,) = r["errors"]
+    assert e["skipped"] and e["word"] == "soup" and "soup" in e["tip"]
+    assert r["words"][1]["score"] == 0 and r["focus"] == []

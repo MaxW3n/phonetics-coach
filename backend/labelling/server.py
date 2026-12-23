@@ -47,7 +47,7 @@ def clip(item: int, part: Literal["word", "phrase"]):
 class Answer(BaseModel):
     who: Who
     item: int
-    answer: Literal["right", "wrong", "unsure"] | None  # None takes the answer back
+    answer: Literal["right", "wrong", "unsure", "skipped"] | None  # None takes the answer back
 
 
 @app.post("/answer")

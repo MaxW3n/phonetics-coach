@@ -27,8 +27,10 @@ def share(rows):
 
 
 both = [(answers["max"][k], answers["spencer"][k]) for x in items if len(x["who"]) == 2 and (k := str(x["id"])) in answers["max"] and k in answers["spencer"]]
-sure = [(a, b) for a, b in both if "unsure" not in (a, b)]
+sure = [(a, b) for a, b in both if {a, b} <= {"right", "wrong"}]
 print(f"Judged: Max {len(answers['max'])}, Spencer {len(answers['spencer'])}. Unsure: {sum(v == 'unsure' for a in answers.values() for v in a.values())}")
+skipped = [x for x in items if any(a.get(str(x["id"])) == "skipped" for a in answers.values())]
+print(f"Word skipped: {len(skipped)} sounds, {sum(x['hidden']['flagged'] for x in skipped)} of them flagged. Left out below, because skipping a word is not a pronunciation error.")
 if sure:
     agree = sum(a == b for a, b in sure) / len(sure)
     p, q = (sum(x[i] == "wrong" for x in sure) / len(sure) for i in (0, 1))

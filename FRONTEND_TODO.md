@@ -9,3 +9,8 @@ Three fixes from testing them together. If there's only time for one, do number 
 3. **Silence gets a vague message.** On a 422 response, show `detail` from the JSON. It's usually readable, e.g. "No speech was detected. Check the microphone and try again."
 
 Optional: errors also have `word_index` (starting at 0), so a repeated word can be marked in the right place.
+
+Also new:
+
+- **Use softer wording.** By a listener's judgement, only about half of the flags on deaf speech are right. Say "check this sound" or "the app heard this differently", never "wrong".
+- **Skipped words.** When a whole word wasn't heard, there is now one entry with `skipped: true`. Show only its `tip`, without the "heard" and "going for" sounds or the mouth picture.
