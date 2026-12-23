@@ -1,9 +1,10 @@
-"""Trains the error detector on speechocean762 and compares it with the fixed rule.
+"""Trains the error detector and compares it with the fixed rule.
+
+Labels are expert scores from speechocean762 plus planted errors (planted.py).
 
 Fixed before looking at test results:
 - A sound is wrong when the five experts' average score is below 1 out of 2.
 - The model is chosen by speaker-grouped cross-validation on the training speakers.
-- On the test speakers both methods are compared at the same false-alarm rate.
 """
 import json
 import pickle
@@ -29,6 +30,7 @@ from phonetics.pipeline import THRESHOLD  # noqa: E402
 RESULTS = Path(__file__).parents[1] / "results"
 CACHE = RESULTS / "per_file"
 WRONG_BELOW = 1.0
+PLANTED_WEIGHT = 0.3  # chosen by cross-validation: large gain on planted errors, small loss on real ones
 
 MODELS = {
     "logistic": lambda: make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=2000)),
@@ -53,11 +55,14 @@ def load(split):
     return dict(X=np.concatenate(X), y=scores < WRONG_BELOW, scores=scores, rule=np.array(rule), support=np.array(support), speaker=np.array(speaker), shown=np.array(shown))
 
 
-def at_false_alarms(y, risk, rate, shown=True):
-    """Share of wrong sounds caught when `rate` of the correct sounds are flagged."""
-    risk = np.where(shown, risk, -1.0)
-    flagged = risk > max(np.quantile(risk[~y], 1 - rate), 0)
-    return dict(caught=round(float(flagged[y].mean()), 3), precision=round(float(y[flagged].mean()), 3), false_alarms=round(float(flagged[~y].mean()), 4))
+def fit(name, X, y, extra, weight):
+    model = MODELS[name]()
+    if not weight:
+        return model.fit(X, y)
+    if name != "trees":
+        raise ValueError("Planted errors need a model that accepts sample weights directly.")
+    return model.fit(np.concatenate([X, extra]), np.concatenate([y, np.ones(len(extra), bool)]),
+                     sample_weight=np.concatenate([np.ones(len(y)), np.full(len(extra), weight)]))
 
 
 def ranking(d, risk):
@@ -66,6 +71,8 @@ def ranking(d, risk):
 
 
 def main():
+    from planted import planted  # planted.py imports this module
+
     warnings.filterwarnings("ignore")
     train, test = load("train"), load("test")
     assert not set(train["speaker"]) & set(test["speaker"])
@@ -78,15 +85,27 @@ def main():
         report["cross_validation"][name] = ranking(train, risk)
         print(name, report["cross_validation"][name], flush=True)
     best = max(MODELS, key=lambda n: report["cross_validation"][n]["average_precision"])
-    model = MODELS[best]().fit(train["X"], train["y"])
+
+    # How much should planted errors count? Shares of real and planted errors caught at 5% false alarms.
+    extra = planted("train")
+    report["planted_weight"] = {}
+    for weight in (0, 0.03, 0.1, 0.3, 1):
+        risk, extra_risk = np.zeros(len(train["y"])), np.zeros(len(extra["X"]))
+        for a, b in folds:
+            mine = np.isin(extra["speaker"], train["speaker"][a])
+            m = fit(best, train["X"][a], train["y"][a], extra["X"][mine], weight)
+            risk[b], extra_risk[~mine] = m.predict_proba(train["X"][b])[:, 1], m.predict_proba(extra["X"][~mine])[:, 1]
+        risk, extra_risk = np.where(train["shown"], risk, 0), np.where(extra["shown"], extra_risk, 0)
+        cut = np.quantile(risk[~train["y"]], 0.95)
+        report["planted_weight"][weight] = dict(real=round(float((risk[train["y"]] > cut).mean()), 3), planted=round(float((extra_risk > cut).mean()), 3))
+        print("planted weight", weight, report["planted_weight"][weight], flush=True)
+
+    model = fit(best, train["X"], train["y"], extra["X"], PLANTED_WEIGHT)
     risk = model.predict_proba(test["X"])[:, 1]
 
-    y, rule = test["y"], test["rule"]
-    rate = float(rule[~y].mean())
-    report |= {"chosen": best, "test_sounds": len(y), "test_wrong": int(y.sum()), "test_speakers": len(set(test["speaker"])),
-               "test_rule": ranking(test, 1 - test["support"]) | dict(caught=round(float(rule[y].mean()), 3), precision=round(float(y[rule].mean()), 3), false_alarms=round(rate, 4)),
-               "test_detector": ranking(test, risk) | at_false_alarms(y, risk, rate),
-               "test_detector_explainable_only": at_false_alarms(y, risk, rate, test["shown"])}
+    y = test["y"]
+    report |= {"chosen": best, "chosen_planted_weight": PLANTED_WEIGHT, "planted_sounds": len(extra["X"]), "test_sounds": len(y),
+               "test_wrong": int(y.sum()), "test_speakers": len(set(test["speaker"])), "test_rule": ranking(test, 1 - test["support"]), "test_detector": ranking(test, risk)}
     speakers = sorted(set(test["speaker"]))
     where = {s: np.flatnonzero(test["speaker"] == s) for s in speakers}
     rng, gains = np.random.default_rng(0), []
@@ -94,10 +113,8 @@ def main():
         i = np.concatenate([where[s] for s in rng.choice(speakers, len(speakers))])
         gains.append(average_precision_score(y[i], risk[i]) - average_precision_score(y[i], 1 - test["support"][i]))
     report["test_average_precision_gain_95"] = [round(float(v), 3) for v in np.quantile(gains, [0.025, 0.975])]
-    grid = np.linspace(0, 1, 1001)
-    shown = train["shown"]
-    MODEL.write_bytes(pickle.dumps({"model": model, "rule_ranks": np.quantile(1 - train["support"][shown], grid),
-                                    "tree_ranks": np.quantile(model.predict_proba(train["X"][shown])[:, 1], grid)}))
+    MODEL.write_bytes(pickle.dumps(model))
+    (CACHE / "detector_without_planted.pkl").write_bytes(pickle.dumps(fit(best, train["X"], train["y"], extra["X"], 0)))
     (RESULTS / "detector.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=1))
 

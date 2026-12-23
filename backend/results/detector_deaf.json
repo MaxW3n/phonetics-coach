@@ -18,39 +18,21 @@
     }
   },
   "detector": {
-    "cut": 0.03293,
-    "planted_errors_caught": 0.925,
-    "NWS": {
-      "hearing": 0.012,
-      "high": 0.014,
-      "medium": 0.308,
-      "low": 0.591,
-      "spearman": 0.887
-    },
-    "GP": {
-      "hearing": 0.026,
-      "high": 0.024,
-      "medium": 0.344,
-      "low": 0.626,
-      "spearman": 0.915
-    }
-  },
-  "mix": {
-    "cut": 0.23158,
-    "planted_errors_caught": 0.968,
+    "cut": 0.04355,
+    "planted_errors_caught": 0.97,
     "NWS": {
       "hearing": 0.014,
-      "high": 0.016,
-      "medium": 0.321,
-      "low": 0.605,
+      "high": 0.014,
+      "medium": 0.322,
+      "low": 0.597,
       "spearman": 0.887
     },
     "GP": {
       "hearing": 0.028,
-      "high": 0.028,
-      "medium": 0.357,
+      "high": 0.03,
+      "medium": 0.353,
       "low": 0.638,
-      "spearman": 0.916
+      "spearman": 0.915
     }
   }
 }

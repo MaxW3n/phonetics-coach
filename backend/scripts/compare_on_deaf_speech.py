@@ -1,6 +1,6 @@
-"""Do the trained detector and the mix beat the fixed rule on deaf speech?
+"""Does the trained detector beat the fixed rule on deaf speech?
 
-All get the same 2% false-alarm budget on hearing speakers 1-5.
+Both get the same 2% false-alarm budget on hearing speakers 1-5.
 """
 import json
 import pickle
@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 sys.path.insert(0, str(Path(__file__).parent))
 from evaluate import CACHE, OUT, TARGET, spearman  # noqa: E402
 from phonetics import corpus  # noqa: E402
-from phonetics.align import align, raw_error_rate  # noqa: E402
-from phonetics.detector import mix, separate_risks  # noqa: E402
+from phonetics.align import align, is_error, raw_error_rate  # noqa: E402
+from phonetics.detector import risks  # noqa: E402
 from phonetics.g2p import expected_phones  # noqa: E402
 from phonetics.phones import CONSONANTS, VOWELS  # noqa: E402
 
@@ -25,11 +25,10 @@ labels = corpus.ratings()
 
 
 def both(pairs, probs):
-    rule, detector = separate_risks(pairs, probs)
-    return {"rule": rule, "detector": detector, "mix": mix(rule, detector)}
+    return {"rule": np.array([1 - p.support if is_error(p, 2) else 0 for p in pairs if p.expected is not None]), "detector": risks(pairs, probs)}
 
 
-rows, planted = [], {"rule": [], "detector": [], "mix": []}
+rows, planted = [], {"rule": [], "detector": []}
 rng = random.Random(0)
 for passage, (title, body) in corpus.TEXTS.items():
     options = [expected_phones(t)[1] for t in (body, title + " " + body)]
@@ -54,7 +53,7 @@ for passage, (title, body) in corpus.TEXTS.items():
                     planted[k] += list(v[mask])
 
 report = {}
-for k in ("rule", "detector", "mix"):
+for k in ("rule", "detector"):
     calibration = np.concatenate([r[4][k] for r in rows if r[1] == "hearing" and r[2] <= 5])
     cut = max(float(np.quantile(calibration, 1 - TARGET)), 1e-9)
     rate = {(r[0], r[1], r[2]): float((r[4][k] > cut).mean()) for r in rows if not r[3]}
