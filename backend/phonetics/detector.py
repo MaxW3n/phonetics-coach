@@ -16,8 +16,8 @@ from .phones import CLASSES, INDEX, distance
 
 WINDOW = 3  # extra frames searched each side of a sound, as in align.py
 MODEL = Path(__file__).with_name("detector.pkl")
-# Flags 2% of sounds from hearing speakers 1-5 in the Memphis corpus.
-CUTOFF = 0.0436
+# Raised from 0.0436 after a listener found most weak flags on deaf speech were false.
+CUTOFF = 0.15
 SCALARS = ["support", "average", "rival", "margin", "matched", "missing", "distance", "heard_prob", "length", "gap_before", "gap_after", "support_before", "support_after"]
 
 

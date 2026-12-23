@@ -39,7 +39,7 @@ Both routes take form data with `sentence` (text) and `audio` (WAV, or whatever 
 }
 ```
 
-- `type` is `substitution` or `deletion`. For a deletion, `heard` is `null`. Extra sounds are not reported yet.
+- `type` is `substitution` or `deletion`. For a deletion, `heard` is `null`. If a whole word was not heard, it gets one entry with `skipped` set to `true` and a tip that says so. Extra sounds are not reported yet.
 - `focus` is up to three sounds to practise first. Show this before the full error list.
 - When `reliable` is `false`, too much differed from the text to trust individual errors. Show the score and suggest a shorter sentence, and hide the tips.
 - Show `expected_example` ("s as in sun") instead of the phonetic symbol.
@@ -72,35 +72,36 @@ Tested on 125 other speakers from speechocean762. This is the share of wrong sou
 
 ### Why the planted errors matter
 
-Trained on expert scores alone, the detector missed most voicing errors, such as "fan" for "van". Those are common in deaf speech and rare in its training data. This test plants errors in clear speech from hearing speakers in a different corpus.
+Trained on expert scores alone, the detector missed most voicing errors, such as "fan" for "van". Those are common in deaf speech and rare in its training data. This test plants errors in clear speech from hearing speakers in a different corpus. Every method is allowed the same false-alarm rate, about 0.5%.
 
 | Planted error | Fixed rule | Trained without planted errors | Our detector |
 |---|---|---|---|
-| Voicing (v/f, z/s, g/k) | 97.7% | 31.2% | 97.9% |
-| Place (t/k, s/sh) | 98.3% | 93.7% | 98.5% |
-| Other consonant | 97.2% | 97.2% | 97.7% |
-| Similar vowel | 98.9% | 76.9% | 97.1% |
-| Other vowel | 99.1% | 97.1% | 99.1% |
+| Voicing (v/f, z/s, g/k) | 88.3% | 6.0% | 92.5% |
+| Place (t/k, s/sh) | 96.2% | 82.2% | 95.5% |
+| Other consonant | 94.7% | 89.6% | 95.9% |
+| Similar vowel | 88.3% | 48.5% | 81.1% |
+| Other vowel | 90.5% | 93.0% | 95.5% |
 
 ### Deaf speech
 
-Two read passages from the Memphis corpus of deaf speech. The table shows the share of sounds flagged as wrong. The cutoff was set on five other hearing speakers.
+Two read passages from the Memphis corpus of deaf speech. The table shows the share of sounds flagged as wrong. 
 
 | Group | Speakers | North Wind and the Sun | Grandfather Passage |
 |---|---|---|---|
-| Hearing | 5 | 1.4% | 2.8% |
-| Deaf, high intelligibility | 6 | 1.4% | 3.0% |
-| Deaf, medium | 5 | 32.2% | 35.3% |
-| Deaf, low | 6 | 59.7% | 63.8% |
+| Hearing | 5 | 0.4% | 0.7% |
+| Deaf, high intelligibility | 6 | 0.5% | 0.5% |
+| Deaf, medium | 5 | 20.0% | 21.2% |
+| Deaf, low | 6 | 41.1% | 45.7% |
 
-Rank correlation with the corpus's intelligibility ratings is 0.89 and 0.92 across 17 deaf speakers. Five more were left out because two sheets in the corpus disagree on their rating.
+Rank correlation with the corpus's intelligibility ratings is 0.88 and 0.92 across 17 deaf speakers. Five more were left out because two sheets in the corpus disagree on their rating.
 
 ### Limits
 
-- Accuracy on individual sounds in deaf speech is unmeasured, because the corpus has no per-sound labels. The expert-scored speakers are learners of English, not deaf.
-- With a non-native accent, expect many more correct sounds to be flagged than the 1 to 3% seen for hearing speakers.
+- The expert-scored speakers are learners of English, not deaf. The only per-sound evidence on deaf speech is the listening test below.
+- With a non-native accent, expect many more correct sounds to be flagged than for the hearing speakers above.
 - We looked at the test sets more than once while improving the detector, so its figures may be slightly optimistic.
-- Even at 1 to 3% per sound, a clear speaker will sometimes see a false alarm in a short sentence.
+- The app can't judge the "oy" vowel well. The model often hears it as "or" or "oh" even from hearing speakers, so those are accepted.
+- About half of the flags on deaf speech are still false alarms, by one listener's judgement. Word them as "check this sound", not "wrong".
 - 17 deaf speakers is a small sample.
 - A dropped final t or d is not reported, because fluent speakers often drop them too.
 - Write numbers as words. "1999" is read as "nineteen hundred ninety-nine".
@@ -109,12 +110,22 @@ Rank correlation with the corpus's intelligibility ratings is 0.89 and 0.92 acro
 
 ## Judge real deaf speech
 
-This measures how often a flagged sound really was wrong. Max and Spencer each judge 250 sounds from 13 deaf speakers, and 100 of them are shared to check that they agree. The clips are private, so the page runs on one computer only.
+Two student listeners each judge 250 sounds from 13 deaf speakers, without seeing what the app decided. 100 are shared to check that they agree. The clips are private: they never go in git, and each judge gets theirs directly.
+
+**First listener (Max), 242 sounds.** Of the sounds the first version flagged, 29% were really wrong. The false alarms showed that the app rejected normal pronunciations, such as "ninedy" for "ninety", "trav'ler" and a dropped "r" in "north". After accepting those and raising the cutoff:
+
+| Version | Flags that were right | Wrong sounds caught |
+|---|---|---|
+| Before | 29% | 91% |
+| Now | 54% | 67% |
+
+These figures are optimistic, because the fixes came from the same answers. The second listener's 150 separate sounds will be the fair test. The listeners are students, not phoneticians.
 
 ```bash
-.venv/bin/python labelling/sample.py   # once, after scripts/evaluate.py
+.venv/bin/python labelling/sample.py        # once, after scripts/evaluate.py
+.venv/bin/python labelling/pack.py spencer  # zip of one judge's clips
 .venv/bin/uvicorn labelling.server:app --port 8020
-.venv/bin/python labelling/results.py  # any time
+.venv/bin/python labelling/results.py       # any time
 ```
 
 ## Reproduce

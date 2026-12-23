@@ -3,7 +3,8 @@
 1. Expert-scored learners of English (speechocean762 test speakers).
 2. Planted errors in clear hearing speech, split by kind. Voicing swaps (v/f, z/s,
    g/k) matter most here: they are typical of deaf speech and rare in the training data.
-Cutoffs for part 2 give each method 2% false alarms on hearing speakers 1-5.
+In part 2 the detector uses the app's cutoff, and the others get the same false-alarm
+rate on hearing speakers 1-5.
 """
 import json
 import pickle
@@ -20,7 +21,7 @@ from train_detector import CACHE, RESULTS, load  # noqa: E402
 
 from phonetics import corpus  # noqa: E402
 from phonetics.align import align, is_error, raw_error_rate  # noqa: E402
-from phonetics.detector import _model, risks  # noqa: E402
+from phonetics.detector import CUTOFF, _model, risks  # noqa: E402
 from phonetics.g2p import expected_phones  # noqa: E402
 from phonetics.phones import CONSONANTS, VOWELS  # noqa: E402
 
@@ -58,8 +59,10 @@ def run(expected, heard, probs):
 
 
 calibration = [run(*recording(p, n))[1] for p in corpus.TEXTS for n in range(1, 6)]
-cut = {k: float(np.quantile(np.concatenate([c[k] for c in calibration]), 0.98)) for k in ("rule", "without planted errors", "detector")}
-
+pooled = {k: np.concatenate([c[k] for c in calibration]) for k in calibration[0]}
+rate = float((pooled["detector"] > CUTOFF).mean())  # what the app's cutoff allows
+cut = {k: CUTOFF if k == "detector" else float(np.quantile(v, 1 - rate)) for k, v in pooled.items()}
+report["planted_false_alarm_rate"] = round(rate, 4)
 
 rng, caught = random.Random(1), {}
 for passage in corpus.TEXTS:

@@ -1,6 +1,7 @@
 """Does the trained detector beat the fixed rule on deaf speech?
 
-Both get the same 2% false-alarm budget on hearing speakers 1-5.
+The rule gets a 2% false-alarm budget on hearing speakers 1-5. The detector uses
+the cutoff the app uses.
 """
 import json
 import pickle
@@ -17,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from evaluate import CACHE, OUT, TARGET, spearman  # noqa: E402
 from phonetics import corpus  # noqa: E402
 from phonetics.align import align, is_error, raw_error_rate  # noqa: E402
-from phonetics.detector import risks  # noqa: E402
+from phonetics.detector import CUTOFF, risks  # noqa: E402
 from phonetics.g2p import expected_phones  # noqa: E402
 from phonetics.phones import CONSONANTS, VOWELS  # noqa: E402
 
@@ -55,7 +56,7 @@ for passage, (title, body) in corpus.TEXTS.items():
 report = {}
 for k in ("rule", "detector"):
     calibration = np.concatenate([r[4][k] for r in rows if r[1] == "hearing" and r[2] <= 5])
-    cut = max(float(np.quantile(calibration, 1 - TARGET)), 1e-9)
+    cut = CUTOFF if k == "detector" else max(float(np.quantile(calibration, 1 - TARGET)), 1e-9)
     rate = {(r[0], r[1], r[2]): float((r[4][k] > cut).mean()) for r in rows if not r[3]}
     out = {"cut": round(cut, 5), "planted_errors_caught": round(float(np.mean(np.array(planted[k]) > cut)), 3)}
     for p in corpus.TEXTS:
