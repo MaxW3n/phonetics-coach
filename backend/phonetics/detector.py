@@ -1,11 +1,9 @@
-"""Decides which mismatches are real errors, by mixing two scores equally.
+"""Our trained detector: decides which mismatches are real errors.
 
-- Rule: how little probability the phoneme model gave the expected sound.
-- Trees: gradient-boosted trees we trained on expert scores of 47,000 sounds.
-
-The trees find more real errors but rarely flag voicing errors (v/f, z/s), which
-are common in deaf speech and rare in their training data. The rule covers those.
-See results/methods.json.
+Gradient-boosted trees on top of the unchanged phoneme model, trained by
+scripts/train_detector.py on two kinds of label: expert scores of 47,000 sounds,
+and planted errors (scripts/planted.py), which teach it the voicing mistakes that
+are common in deaf speech but rare in the expert-scored speech.
 """
 import pickle
 from functools import cache
@@ -19,7 +17,7 @@ from .phones import CLASSES, INDEX, distance
 WINDOW = 3  # extra frames searched each side of a sound, as in align.py
 MODEL = Path(__file__).with_name("detector.pkl")
 # Flags 2% of sounds from hearing speakers 1-5 in the Memphis corpus.
-CUTOFF = 0.2316
+CUTOFF = 0.0436
 SCALARS = ["support", "average", "rival", "margin", "matched", "missing", "distance", "heard_prob", "length", "gap_before", "gap_after", "support_before", "support_after"]
 
 
@@ -57,28 +55,17 @@ def features(pairs: list[Pair], class_probs: np.ndarray) -> np.ndarray:
 
 
 @cache
-def _saved() -> dict:
+def _model():
     return pickle.loads(MODEL.read_bytes())  # our own file, shipped with the code
 
 
-def separate_risks(pairs: list[Pair], class_probs: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """(rule, trees) per expected sound; both 0 when there is no mismatch to explain."""
+def risks(pairs: list[Pair], class_probs: np.ndarray, model=None) -> np.ndarray:
+    """0 to 1 per expected sound. Above CUTOFF counts as an error.
+
+    Always 0 when the expected sound was heard, because there is nothing to explain.
+    """
     spoken = [p for p in pairs if p.expected is not None]
     if not spoken:
-        return np.zeros(0), np.zeros(0)
+        return np.zeros(0)
     shown = np.array([is_error(p, 2) for p in spoken])  # 2: any mismatch, however uncertain
-    rule = np.array([1 - p.support for p in spoken])
-    trees = _saved()["model"].predict_proba(features(pairs, class_probs))[:, 1]
-    return np.where(shown, rule, 0.0), np.where(shown, trees, 0.0)
-
-
-def mix(rule: np.ndarray, trees: np.ndarray) -> np.ndarray:
-    """Average of each score's rank among the training mismatches."""
-    steps = np.linspace(0, 1, len(_saved()["rule_ranks"]))
-    rank = (np.interp(rule, _saved()["rule_ranks"], steps) + np.interp(trees, _saved()["tree_ranks"], steps)) / 2
-    return np.where(rule > 0, rank, 0.0)
-
-
-def risks(pairs: list[Pair], class_probs: np.ndarray) -> np.ndarray:
-    """0 to 1 per expected sound. Above CUTOFF counts as an error."""
-    return mix(*separate_risks(pairs, class_probs))
+    return np.where(shown, (model or _model()).predict_proba(features(pairs, class_probs))[:, 1], 0.0)

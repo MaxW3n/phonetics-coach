@@ -21,33 +21,46 @@
       "score_correlation": 0.598
     }
   },
+  "planted_weight": {
+    "0": {
+      "real": 0.635,
+      "planted": 0.526
+    },
+    "0.03": {
+      "real": 0.631,
+      "planted": 0.63
+    },
+    "0.1": {
+      "real": 0.621,
+      "planted": 0.76
+    },
+    "0.3": {
+      "real": 0.606,
+      "planted": 0.846
+    },
+    "1": {
+      "real": 0.566,
+      "planted": 0.892
+    }
+  },
   "chosen": "trees",
+  "chosen_planted_weight": 0.3,
+  "planted_sounds": 5599,
   "test_sounds": 47369,
   "test_wrong": 1978,
   "test_speakers": 125,
   "test_rule": {
     "average_precision": 0.296,
     "auc": 0.868,
-    "score_correlation": 0.361,
-    "caught": 0.822,
-    "precision": 0.141,
-    "false_alarms": 0.2188
+    "score_correlation": 0.361
   },
   "test_detector": {
-    "average_precision": 0.485,
-    "auc": 0.929,
-    "score_correlation": 0.595,
-    "caught": 0.917,
-    "precision": 0.154,
-    "false_alarms": 0.2188
-  },
-  "test_detector_explainable_only": {
-    "caught": 0.85,
-    "precision": 0.145,
-    "false_alarms": 0.2188
+    "average_precision": 0.436,
+    "auc": 0.923,
+    "score_correlation": 0.573
   },
   "test_average_precision_gain_95": [
-    0.149,
-    0.21
+    0.101,
+    0.164
   ]
 }
