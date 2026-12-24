@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { analyze, usingSample, UserError } from "./api.js";
 import { saveResult } from "./progress.js";
 import { useRecorder } from "./useRecorder.js";
@@ -34,7 +34,7 @@ export default function Practice({ goal, number }) {
       const marked = markWords(sentence, await analyze(audio, sentence));
       const correct = countCorrect(marked);
       const firstDifferent = marked.findIndex((word) => word.errors.length > 0);
-      setAttempts((previous) => [...previous, { words: marked, correct, voice, audio }]);
+      setAttempts((previous) => [...previous, { words: marked, correct, voice }]);
       setSelected(firstDifferent === -1 ? null : firstDifferent);
       // Sample results aren't real progress, so they are never saved.
       if (!usingSample) saveResult(sentence, correct, marked.length);
@@ -136,20 +136,9 @@ function Attempts({ attempts, total }) {
           <li key={index}>
             <strong>{attempt.correct} of {total}</strong>
             <VoiceShape levels={attempt.voice} width={attempt.voice.length} />
-            <Playback audio={attempt.audio} label={`Recording of try ${index + 1}`} />
           </li>
         ))}
       </ol>
     </section>
   );
-}
-
-function Playback({ audio, label }) {
-  const player = useRef(null);
-  useEffect(() => {
-    const url = URL.createObjectURL(audio);
-    player.current.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [audio]);
-  return <audio ref={player} controls aria-label={label} />;
 }

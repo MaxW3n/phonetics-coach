@@ -25,9 +25,9 @@ export function useRecorder(onDone) {
       analyser.getFloatTimeDomainData(samples);
       const sumOfSquares = samples.reduce((sum, sample) => sum + sample * sample, 0);
       const loudness = Math.sqrt(sumOfSquares / samples.length);
-      // Loudness is heard on a log scale: -60 dB (silence) becomes 0, 0 dB becomes 100.
+      // Loudness is heard on a log scale: -60 dB (silence) becomes 0, -10 dB (shouting) becomes 100.
       const decibels = 20 * Math.log10(loudness || 0.001);
-      const level = Math.min(100, Math.max(0, ((decibels + 60) / 60) * 100));
+      const level = Math.min(100, Math.max(0, ((decibels + 60) / 50) * 100));
       const previous = recorded.at(-1) ?? 0;
       recorded.push((level + previous) / 2);
       setLevels([...recorded]);
