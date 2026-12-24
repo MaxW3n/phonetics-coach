@@ -129,3 +129,13 @@ def test_skipped_word_is_one_entry():
     (e,) = r["errors"]
     assert e["skipped"] and e["word"] == "soup" and "soup" in e["tip"]
     assert r["words"][1]["score"] == 0 and r["focus"] == []
+
+
+def test_skipped_word_survives_a_stray_sound():
+    r = say("Is the chicken spicy", lambda p: p[:5] + p[-5:])
+    (e,) = r["errors"]
+    assert e["skipped"] and e["word"] == "chicken" and r["reliable"]
+
+
+def test_mostly_skipped_sentence_is_unreliable():
+    assert say("Is the chicken spicy", lambda p: p[:2])["reliable"] is False

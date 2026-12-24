@@ -56,8 +56,10 @@ def analyze(audio, text: str, recognizer=None) -> dict:
     pairs = align(expected, heard, probs)
     focus = Counter()
     spoken = [p for p in pairs if p.expected is not None]
-    heard_in = {p.expected.word_index for p in spoken if p.heard is not None}
-    skipped = {i for i in range(len(words)) if i not in heard_in and sum(p.expected.word_index == i for p in spoken) > 1}
+    size = Counter(p.expected.word_index for p in spoken)
+    heard_in = Counter(p.expected.word_index for p in spoken if p.heard is not None)
+    # A neighbouring word can lend one stray sound to a longer word that was never said.
+    skipped = {i for i, n in size.items() if n > 1 and heard_in[i] <= (1 if n >= 4 else 0)}
     for p, risk in zip(spoken, risks(pairs, probs), strict=True):
         e = p.expected
         totals[e.word_index] += 1
@@ -78,10 +80,11 @@ def analyze(audio, text: str, recognizer=None) -> dict:
                 "confidence": round(float(risk), 2),
             })
     rate = sum(wrong.values()) / len(expected)
+    said = sum(n for i, n in size.items() if i not in skipped)  # sounds in the words that were spoken
     counts = Counter(x["expected"] for x in errors if not x["skipped"])
     return {
         "score": round(100 * (1 - rate)),
-        "reliable": rate <= UNRELIABLE,
+        "reliable": len(skipped) <= len(words) / 2 and sum(n for i, n in wrong.items() if i not in skipped) <= UNRELIABLE * said,
         "words": [{"word": w, "index": i, "ok": wrong[i] == 0, "score": round(100 * (1 - wrong[i] / totals[i])) if totals[i] else None}
                   for i, w in enumerate(words)],
         "errors": errors,
