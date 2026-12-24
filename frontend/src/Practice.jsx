@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { analyze, usingSample } from "./api.js";
+import { analyze, usingSample, UserError } from "./api.js";
 import { saveResult } from "./progress.js";
 import { useRecorder } from "./useRecorder.js";
 import { markWords, countCorrect } from "./words.js";
-import { spell, mouthFor } from "./sounds.js";
+import { describeSound, mouthFor } from "./sounds.js";
 import { VoiceBand, VoiceShape, describeVolume } from "./VoiceShape.jsx";
 import MouthDiagram from "./MouthDiagram.jsx";
 
@@ -38,8 +38,8 @@ export default function Practice({ goal, number }) {
       setSelected(firstDifferent === -1 ? null : firstDifferent);
       // Sample results aren't real progress, so they are never saved.
       if (!usingSample) saveResult(sentence, correct, marked.length);
-    } catch {
-      setProblem("The app couldn't check that recording. Try again.");
+    } catch (error) {
+      setProblem(error instanceof UserError ? error.message : "The app couldn't check that recording. Try again.");
     }
     setChecking(false);
   }
@@ -49,6 +49,7 @@ export default function Practice({ goal, number }) {
   if (recording) buttonText = "Stop";
 
   let status = "Press Record, then read the sentence at your normal speed.";
+  if (problem) status = problem;
   if (recording) status = describeVolume(levels);
   if (latest) status = latest.correct === words.length ? `All ${words.length} words matched.` : `${latest.correct} of ${words.length} words matched.`;
 
@@ -75,9 +76,8 @@ export default function Practice({ goal, number }) {
         </button>
         <div>
           <p className="status" role={recording ? undefined : "status"}>{status}</p>
-          {latest && latest.correct < words.length && <p>The underlined words sounded different. Choose one to see how to make the sound.</p>}
+          {latest && latest.correct < words.length && <p>The app heard the underlined words differently. Choose one to check its sounds.</p>}
           {latest && usingSample && <p>These are sample results. The speech checker isn't connected yet.</p>}
-          {problem && <p className="problem" role="alert">{problem}</p>}
         </div>
         <nav className="steps" aria-label="Sentences">
           {number > 1 && <a href={`#${goal.id}/${number - 1}`}>Previous sentence</a>}
@@ -98,29 +98,32 @@ export default function Practice({ goal, number }) {
 function Difference({ word }) {
   return (
     <section className="difference" aria-label={`The sounds in ${word.text}`}>
-      {word.errors.map((error, index) => {
-        const mouth = error.type === "insertion" ? null : mouthFor(error.expected);
-        return (
-          <div key={index} className="sound">
-            <div>
-              <h2>In “{word.text}”</h2>
+      {word.errors.map((error, index) => (
+        <div key={index} className="sound">
+          <div>
+            <h2>In “{word.text}”</h2>
+            {/* A skipped word has no single sound to compare, only a tip. */}
+            {!error.skipped && (
               <dl>
-                <div>
-                  <dt>The app heard</dt>
-                  <dd className="heard">{error.type === "deletion" ? "no sound" : spell(error.heard)}</dd>
-                </div>
-                <div>
-                  <dt>You were going for</dt>
-                  <dd>{error.type === "insertion" ? "no sound" : spell(error.expected)}</dd>
-                </div>
+                <Sound label="The app heard" className="heard" {...describeSound(error.heard, error.heard_example)} />
+                <Sound label="You were going for" {...describeSound(error.expected, error.expected_example)} />
               </dl>
-              <p className="tip">{error.tip}</p>
-            </div>
-            {mouth && <MouthDiagram mouth={mouth} />}
+            )}
+            <p className="tip">{error.tip}</p>
           </div>
-        );
-      })}
+          {!error.skipped && mouthFor(error.expected) && <MouthDiagram mouth={mouthFor(error.expected)} />}
+        </div>
+      ))}
     </section>
+  );
+}
+
+function Sound({ label, intro, text, className }) {
+  return (
+    <div>
+      <dt>{label} {intro}</dt>
+      <dd className={className}>{text}</dd>
+    </div>
   );
 }
 

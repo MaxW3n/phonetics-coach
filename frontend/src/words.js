@@ -1,14 +1,8 @@
-function clean(word) {
-  return word.toLowerCase().replace(/[^a-z']/g, "");
-}
-
-// Splits the sentence into words and attaches each backend error to its word.
-// shortcut: matches by spelling, so a word used twice gets marked twice.
-// Upgrade when the backend sends a word position.
+// Splits the sentence into words and attaches each error to its word by position.
 export function markWords(sentence, errors) {
-  return sentence.split(" ").map((text) => ({
+  return sentence.split(" ").map((text, index) => ({
     text,
-    errors: errors.filter((error) => clean(error.word) === clean(text)),
+    errors: errors.filter((error) => error.word_index === index),
   }));
 }
 
