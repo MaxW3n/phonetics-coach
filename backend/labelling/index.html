@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Judge the sounds</title>
+<style>
+:root { color-scheme: dark; --ground: oklch(0.24 0.045 200); --raised: oklch(0.30 0.05 200); --ink: oklch(0.97 0.015 200); --soft: oklch(0.82 0.03 200); --accent: oklch(0.82 0.12 12); --on-accent: oklch(0.2 0.04 12); }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--ground); color: var(--ink); font: 1.125rem/1.5 "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+h1, p { margin: 0; }
+button { font: inherit; font-weight: 700; color: inherit; cursor: pointer; min-height: 3.25rem; padding: 0.5rem 1.25rem; border: 2px solid var(--soft); border-radius: 0.4rem; background: transparent; }
+button:hover { background: var(--raised); }
+button:focus-visible { outline: 0.2rem solid var(--ink); outline-offset: 0.2rem; }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+kbd { font: inherit; font-weight: 400; margin-left: 0.5rem; opacity: 0.85; }
+.row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+.row.answers button { flex: 1 1 9rem; }
+.top { display: flex; justify-content: space-between; gap: 1rem; color: var(--soft); }
+progress { width: 100%; height: 0.5rem; margin: 0.5rem 0 2.5rem; accent-color: var(--accent); }
+.context { font-size: 1.25rem; color: var(--soft); }
+.context strong { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 0.15em; text-underline-offset: 0.2em; }
+.ask { font-size: clamp(1.6rem, 5vw, 2.3rem); line-height: 1.2; margin-top: 1rem; }
+.note { color: var(--soft); margin-top: 0.75rem; }
+.guide { margin-top: 2.5rem; padding: 1.25rem; background: var(--raised); border-radius: 0.4rem; }
+.guide ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+.problem { color: var(--accent); font-weight: 700; margin-top: 1rem; }
+[hidden] { display: none !important; }
+</style>
+<main>
+  <section id="start">
+    <h1 class="ask">Who is judging?</h1>
+    <div class="row"><button class="main" data-who="max">Max</button><button class="main" data-who="spencer">Spencer</button></div>
+    <p class="note">Use headphones. Judge on your own, and don't compare answers until you have both finished the first 100.</p>
+  </section>
+  <section id="judge" hidden>
+    <div class="top"><span id="count"></span><span id="name"></span></div>
+    <progress id="bar" aria-label="Sounds judged"></progress>
+    <p class="context" id="context"></p>
+    <h1 class="ask" id="ask" aria-live="polite"></h1>
+    <p class="note" id="note"></p>
+    <div class="row"><button class="main" id="word">Play word<kbd>Space</kbd></button><button id="phrase">Play phrase<kbd>P</kbd></button></div>
+    <div class="row answers"><button data-answer="right">Right<kbd>1</kbd></button><button data-answer="wrong">Wrong<kbd>2</kbd></button><button data-answer="unsure">Unsure<kbd>3</kbd></button><button data-answer="skipped">Word skipped<kbd>4</kbd></button></div>
+    <div class="row"><button id="back">Go back<kbd>Backspace</kbd></button></div>
+    <p class="problem" id="problem" role="alert"></p>
+  </section>
+  <section id="done" hidden>
+    <h1 class="ask">All done. Thank you.</h1>
+    <p class="note">Your answers are saved on this computer.</p>
+    <div class="row"><button id="undo">Go back<kbd>Backspace</kbd></button></div>
+  </section>
+  <div class="guide">
+    <strong>How to judge</strong>
+    <ul>
+      <li><b>Right:</b> it is how many fluent speakers say that sound in this word, such as “ninedy” for “ninety”. An accent or an unusual voice is fine.</li>
+      <li><b>Wrong:</b> it is a different sound, missing, or too unclear to recognise, in a way fluent speakers would not say it.</li>
+      <li><b>Unsure:</b> even the phrase clip misses the word, or you still can't tell after three plays.</li>
+      <li><b>Word skipped:</b> play the phrase first. The whole word is missing, or they said another word instead.</li>
+      <li>Judge only that one sound, even if the rest of the word is unclear.</li>
+    </ul>
+  </div>
+</main>
+<script>
+const SPELL = { "θ": "th", "ð": "th", "ʃ": "sh", "ʒ": "zh", "tʃ": "ch", "dʒ": "j", "ŋ": "ng", "ɹ": "r", "j": "y", "ɡ": "g" };
+const VOWELS = ["i", "ɪ", "eɪ", "ɛ", "æ", "ʌ", "ɚ", "ɑ", "oʊ", "ʊ", "u", "aɪ", "aʊ", "ɔɪ"];
+const $ = (id) => document.getElementById(id);
+let who, items = [], answers = {}, at = 0, busy = false, seen = [];
+const player = new Audio();
+
+function show(id) { for (const s of ["start", "judge", "done"]) $(s).hidden = s !== id; }
+function play(part) {
+  player.src = `/clip/${items[at].id}/${part}`;
+  player.play().catch((e) => { if (e.name !== "AbortError") $("problem").textContent = "The clip could not play. Press Space to try again."; });
+}
+function render() {
+  $("problem").textContent = "";
+  if (at >= items.length) { player.pause(); show("done"); return; }
+  show("judge");
+  const x = items[at];
+  $("count").textContent = `${Object.keys(answers).length} of ${items.length} judged`;
+  $("name").textContent = who === "max" ? "Max" : "Spencer";
+  $("bar").max = items.length; $("bar").value = Object.keys(answers).length;
+  const strong = document.createElement("strong"); strong.textContent = x.word;
+  $("context").replaceChildren(x.before ? `… ${x.before} ` : "", strong, x.after ? ` ${x.after} …` : "");
+  const sound = VOWELS.includes(x.phone) ? "vowel" : `“${SPELL[x.phone] ?? x.phone}”`;
+  $("ask").textContent = `In “${x.word}”, is the ${sound} said normally?`;
+  $("note").textContent = `Sound ${x.position} of ${x.sounds} in the word, close to the one in “${x.example}”.` + (answers[x.id] ? ` You answered: ${answers[x.id]}.` : "");
+  play("word");
+}
+async function send(item, answer) {
+  const r = await fetch("/answer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ who, item, answer }) });
+  if (!r.ok) throw new Error(r.status);
+}
+async function choose(answer) {
+  if (busy || at >= items.length) return;
+  busy = true;
+  try { await send(items[at].id, answer); answers[items[at].id] = answer; seen.push(at); at = next(); render(); }
+  catch { $("problem").textContent = "That answer was not saved. Check the server is running, then try again."; }
+  busy = false;
+}
+// The first sound without an answer, so redoing cleared ones does not repeat the rest.
+function next() { const i = items.findIndex((x) => !answers[x.id]); return i < 0 ? items.length : i; }
+function back() { if (!busy && seen.length) { at = seen.pop(); render(); } }
+async function begin(name) {
+  who = name;
+  const r = await (await fetch(`/items?who=${name}`)).json();
+  items = r.items; answers = r.answers;
+  seen = []; at = next();
+  render();
+}
+document.querySelectorAll("[data-who]").forEach((b) => b.onclick = () => begin(b.dataset.who));
+document.querySelectorAll("[data-answer]").forEach((b) => b.onclick = () => { b.blur(); choose(b.dataset.answer); });
+$("word").onclick = () => play("word"); $("phrase").onclick = () => play("phrase"); $("back").onclick = back; $("undo").onclick = back;
+addEventListener("keydown", (e) => {
+  if (!who || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const key = { "1": () => choose("right"), "2": () => choose("wrong"), "3": () => choose("unsure"), "4": () => choose("skipped"), " ": () => at < items.length && play("word"), p: () => at < items.length && play("phrase"), Backspace: back }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (key) { e.preventDefault(); key(); }
+});
+</script>
+</html>

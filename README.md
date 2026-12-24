@@ -14,21 +14,22 @@ No fine-tuning for the MVP. There is no public deaf-speech dataset with phoneme 
 
 ## What the frontend gets
 
-The backend returns one entry per error:
+`POST /analyze` returns one entry per error:
 
 ```json
 [
   {
     "word": "sun",
+    "word_index": 1,
     "expected": "s",
     "heard": "θ",
     "type": "substitution",
-    "tip": "Keep your tongue behind your top teeth and push air through the gap."
+    "tip": "Keep your teeth nearly closed and your tongue behind them. Blow a thin stream of air."
   }
 ]
 ```
 
-`type` is `substitution`, `deletion` or `insertion`. This format is a draft: change it together before either side builds against it.
+`type` is `substitution` or `deletion`. For a deletion, `heard` is `null`. Setup, extra fields, test results and limits are in [backend/README.md](backend/README.md).
 
 ## UI to think about (Spencer)
 

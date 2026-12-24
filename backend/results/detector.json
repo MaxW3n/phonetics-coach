@@ -1,0 +1,66 @@
+{
+  "cross_validation": {
+    "rule": {
+      "average_precision": 0.344,
+      "auc": 0.86,
+      "score_correlation": 0.381
+    },
+    "logistic": {
+      "average_precision": 0.445,
+      "auc": 0.897,
+      "score_correlation": 0.547
+    },
+    "trees": {
+      "average_precision": 0.52,
+      "auc": 0.931,
+      "score_correlation": 0.609
+    },
+    "network": {
+      "average_precision": 0.506,
+      "auc": 0.916,
+      "score_correlation": 0.598
+    }
+  },
+  "planted_weight": {
+    "0": {
+      "real": 0.635,
+      "planted": 0.526
+    },
+    "0.03": {
+      "real": 0.631,
+      "planted": 0.63
+    },
+    "0.1": {
+      "real": 0.621,
+      "planted": 0.76
+    },
+    "0.3": {
+      "real": 0.606,
+      "planted": 0.846
+    },
+    "1": {
+      "real": 0.566,
+      "planted": 0.892
+    }
+  },
+  "chosen": "trees",
+  "chosen_planted_weight": 0.3,
+  "planted_sounds": 5599,
+  "test_sounds": 47369,
+  "test_wrong": 1978,
+  "test_speakers": 125,
+  "test_rule": {
+    "average_precision": 0.296,
+    "auc": 0.868,
+    "score_correlation": 0.361
+  },
+  "test_detector": {
+    "average_precision": 0.436,
+    "auc": 0.923,
+    "score_correlation": 0.573
+  },
+  "test_average_precision_gain_95": [
+    0.101,
+    0.164
+  ]
+}
