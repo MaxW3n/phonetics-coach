@@ -16,4 +16,4 @@ To use the real backend, make a file called `.env.local` in this folder with its
 VITE_API_URL=http://localhost:8000
 ```
 
-The app sends `POST /analyze` as form data with `audio` (the recording, usually webm) and `sentence` (text). It expects the error list from the main README back. The backend must allow requests from the frontend's address (CORS).
+The app sends each recording to `POST /analyze/details`, described in [backend/README.md](../backend/README.md).

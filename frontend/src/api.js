@@ -17,16 +17,36 @@ const SAMPLE_ERRORS = [
   { word: "ring", expected: "ɹ", heard: "w", type: "substitution", tip: "Pull your tongue back. Don't let the tip touch anything." },
 ];
 
+function sampleErrors(sentence) {
+  const words = sentence.toLowerCase().split(" ");
+  return SAMPLE_ERRORS.filter((error) => words.includes(error.word)).map((error) => ({
+    ...error,
+    word_index: words.indexOf(error.word),
+  }));
+}
+
+// Problems whose message is written for the user, as opposed to a crash or a lost connection.
+export class UserError extends Error {}
+
 export async function analyze(audio, sentence) {
   if (usingSample) {
-    return SAMPLE_ERRORS;
+    return sampleErrors(sentence);
   }
   const form = new FormData();
   form.append("audio", audio);
   form.append("sentence", sentence);
-  const response = await fetch(`${API_URL}/analyze`, { method: "POST", body: form });
+  const response = await fetch(`${API_URL}/analyze/details`, { method: "POST", body: form });
+  if (response.status === 422) {
+    const { detail } = await response.json();
+    // The backend's own checks send a sentence. Anything else is a bug in our request.
+    if (typeof detail === "string") throw new UserError(detail);
+  }
   if (!response.ok) {
     throw new Error(`Backend answered ${response.status}`);
   }
-  return response.json();
+  const result = await response.json();
+  if (!result.reliable) {
+    throw new UserError("The app couldn't match that recording to the sentence. Record it again, or choose a shorter sentence.");
+  }
+  return result.errors;
 }

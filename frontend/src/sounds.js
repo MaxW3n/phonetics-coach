@@ -3,8 +3,13 @@ const SPELLING = {
   θ: "th", ð: "th", ʃ: "sh", ʒ: "zh", tʃ: "ch", dʒ: "j", ŋ: "ng", ɹ: "r", j: "y", ɡ: "g",
 };
 
-export function spell(sound) {
-  return SPELLING[sound] ?? sound;
+const VOWELS = ["i", "ɪ", "eɪ", "ɛ", "æ", "ʌ", "ɚ", "ɑ", "oʊ", "ʊ", "u", "aɪ", "aʊ", "ɔɪ"];
+
+// Vowels have no single everyday spelling, so they are shown by a word that has them.
+export function describeSound(sound, example) {
+  if (sound === null) return { text: "no sound" };
+  if (VOWELS.includes(sound)) return { intro: "the vowel in", text: example };
+  return { text: SPELLING[sound] ?? sound };
 }
 
 const VOICED = ["b", "d", "g", "ɡ", "v", "z", "ʒ", "dʒ", "ð", "m", "n", "ŋ", "l"];

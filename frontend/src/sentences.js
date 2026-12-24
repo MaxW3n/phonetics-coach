@@ -1,4 +1,4 @@
-// No sentence repeats a word: see the shortcut note in words.js.
+// Keep words separated by single spaces, so word positions match the backend's.
 export const GOALS = [
   {
     id: "food",
