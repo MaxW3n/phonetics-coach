@@ -1,51 +1,78 @@
 # Phonetics Coach
 
-Our ForgeHacks December 2026 entry. Deaf and hard-of-hearing speakers can't hear their own speech, so they can't tell which sounds came out wrong. Phonetics Coach listens to them read a sentence, finds each sound that was off, and tells them how to fix it.
+Read a sentence out loud and see which sounds came out different, and how your mouth makes them. Built for deaf and hard-of-hearing people.
+
+Made for ForgeHacks December 2026 by Max Wen (speech model and backend) and Spencer Schächer (design and frontend).
+
+## What it does
+
+1. Pick a sentence and read it out loud. The app draws your volume as you talk.
+2. It underlines the words it heard differently.
+3. Choose a word to see the sound it heard, the sound you were going for, and a tip. Many sounds also have a mouth picture.
+4. Try again and compare your tries.
+
+Nothing depends on hearing. You can change the color, brightness, and text size, or use high contrast.
 
 ## How it works
 
-1. The user reads a target sentence aloud.
-2. We convert the sentence text into the phonemes (individual speech sounds, like the "th" in "think") it should contain.
-3. A pretrained phoneme model (`facebook/wav2vec2-lv-60-espeak-cv-ft`) listens to the recording and outputs the phonemes it actually heard.
-4. We line the two sequences up and find sounds that were swapped, dropped or added.
-5. Each error becomes a plain instruction, such as "/s/ came out as /θ/: keep your tongue behind your teeth."
+1. espeak turns the sentence into the sounds it should contain.
+2. `facebook/wav2vec2-lv-60-espeak-cv-ft` finds the sounds in the recording.
+3. The backend lines up the two lists.
+4. A detector we trained decides which differences are real mistakes.
+5. Each mistake becomes a tip about something you can see or feel.
 
-No fine-tuning for the MVP. There is no public deaf-speech dataset with phoneme labels, and labelling our own takes 35 to 60 minutes per minute of audio.
+We use the speech model as released. The detector is ours, trained on expert-scored speech plus mistakes we planted in correct speech.
 
-## What the frontend gets
+## Run it
 
-`POST /analyze` returns one entry per error:
+You need Python 3.12, ffmpeg, and Node 20 or newer. The first start downloads a 1.3 GB model.
 
-```json
-[
-  {
-    "word": "sun",
-    "word_index": 1,
-    "expected": "s",
-    "heard": "θ",
-    "type": "substitution",
-    "tip": "Keep your teeth nearly closed and your tongue behind them. Blow a thin stream of air."
-  }
-]
+Start the backend:
+
+```bash
+cd backend
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn phonetics.server:app --port 8000
 ```
 
-`type` is `substitution` or `deletion`. For a deletion, `heard` is `null`. Setup, extra fields, test results and limits are in [backend/README.md](backend/README.md).
+In a second terminal, start the app:
 
-## UI to think about (Spencer)
+```bash
+cd frontend
+echo "VITE_API_URL=http://localhost:8000" > .env.local
+npm install
+npm run dev
+```
 
-- **Recording:** a big record button, a level meter (deaf users can't judge their own volume), and playback.
-- **The sentence view:** the target sentence with wrong words highlighted, then tap a word to see which sound was off.
-- **The fix:** how to show a tip visually. A mouth or tongue position diagram may beat text alone.
-- **Progress:** a score per attempt, and whether it improves over repeats.
-- **Accessibility:** everything visual, nothing that relies on sound, readable for someone who signs first and reads English second.
+Open the link it prints and allow the microphone. Without the backend, the app shows sample results and says so.
 
-## Dates
+## Test results
 
-- MVP: Dec 25, 12:00 PM ET
-- Submission: Dec 27, 12:00 PM ET (demo video of 3 minutes or less, this repo, written description)
+| Test | Simple cutoff rule | Our detector |
+|---|---|---|
+| Real mistakes caught, with 5% of correct sounds wrongly flagged | 46.9% | 62.2% |
+| Planted voicing mistakes caught, such as "fan" for "van" | 88.3% | 92.5% |
 
-## Split
+The first row uses 125 learners of English the detector wasn't trained on. The second uses hearing speakers, with about 0.5% of correct sounds wrongly flagged. We looked at the test sets more than once, so these numbers may be slightly high.
 
-- **Max:** phoneme pipeline, error-to-tip mapping, 3 of 5 minutes of test labelling.
-- **Spencer:** frontend, 2 of 5 minutes of test labelling.
-- **Both:** integration and testing Dec 24 to 25; video and write-up Dec 25 to 27.
+Full results, including recordings of deaf speech, are in [backend/README.md](backend/README.md).
+
+## Limits
+
+- No deaf person has used the app yet. We tested the model on recordings of deaf speakers.
+- A speech therapist hasn't checked the tips or mouth pictures.
+- About half of the flags on deaf speech are false alarms, based on one student listener.
+- It expects a General American accent.
+
+## Code
+
+- `backend/`: speech model, detector, tips, and API
+- `frontend/`: React app
+
+The deaf speech recordings we tested on are private and aren't in this repo.
+
+## Sources
+
+- Mendel et al. (2017), Corpus of deaf speech for acoustic and speech production research. DOI: 10.1121/1.4994288
+- Zhang et al. (2021), speechocean762. Interspeech 2021.
